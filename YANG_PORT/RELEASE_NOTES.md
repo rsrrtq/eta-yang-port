@@ -1,4 +1,18 @@
-# Eta × 阳家 3.3 精选移植 — 第 06 层「功能自检」
+# Eta × 阳家 3.3 精选移植 — 可选工具显示修复 + 第 06 层「功能自检」
+
+## 更新（2027-01-01）：可选工具安装后不显示修复
+
+**问题**：Linux 工具环境页的可选工具（Python / Node.js / SSH）安装成功后，界面始终不显示「已安装」。
+
+**根因**：`LinuxPackageProfileInstaller` 与 `LinuxApkAnalysisInstaller` 在 chroot 内以 root 身份写出 `.eta-*-ready` 完成标记后未回标 SELinux 上下文，marker 停留在 `app_data_file:s0`（缺少 app 进程的 MCS 类别），app 进程读取被拒，就绪判定被静默误报为未安装。公共工具安装路径已有整体 `chcon` 回标，故不受影响。
+
+**修复**：`LinuxEnvironmentPaths` 新增 `relabelFileForApp()`（CHROOT 写 marker 后按 app 数据上下文 `chcon`；PROOT 直接通过），两条 profile 安装路径在写 marker 成功后调用它，失败按安装失败处理（重装自愈）。
+
+**验证**：`compileDebugKotlin` 通过；`AlpineEnvironmentInstallerTest` 10/11（唯一失败为 Windows 无 POSIX `sh` 的既有环境性问题）；`:app:assembleDebug` 成功；API 27 真机覆盖安装后可选工具区 Python / Node.js / SSH 显示「已安装」，未安装项正确显示「安装」。对应源码锁 1,162 个文件、清单 SHA-256 `F45853800FA5C35960CCEBC251436B6F2C84013AFF32ED278578FFE3AF036FD9`。
+
+---
+
+# 第 06 层「功能自检」
 
 基于官方 Eta `v3.4.4`（commit `83a25e7`）的 fork 分支 `yang-port-3.4.4`。对应源码锁 1,162 个文件、清单 SHA-256 `4910ADBC238E01278E6F0C0527D2F27C230FF86418EDAC4ABE59B3847D457A47`。
 

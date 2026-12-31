@@ -316,7 +316,12 @@ internal class LinuxApkAnalysisInstaller(
                 "outcome=${if (result.exitCode == 0) "succeeded" else "failed"} " +
                 "exitCode=${result.exitCode} outputChars=${result.output.length}",
         )
-        return result.exitCode == 0
+        if (result.exitCode != 0) return false
+        // chroot 内 root 写出的完成标记必须回标 app 数据上下文，否则 UI 读取失败会一直显示未安装。
+        return LinuxEnvironmentPaths.relabelFileForApp(
+            rootfs.absolutePath,
+            AlpineEnvironmentPaths.APK_ANALYSIS_MARKER,
+        )
     }
 
     private suspend fun rollback(rootfs: File) {

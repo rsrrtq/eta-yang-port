@@ -246,6 +246,10 @@ internal class LinuxPackageProfileInstaller(
         if (result.exitCode != 0) {
             return@withContext PackageProfileInstallResult.Failed(PackageProfileInstallStage.INSTALLING)
         }
+        // chroot 内 root 写出的完成标记必须回标 app 数据上下文，否则 UI 读取失败会一直显示未安装。
+        if (!LinuxEnvironmentPaths.relabelFileForApp(rootfs.absolutePath, profile.markerName)) {
+            return@withContext PackageProfileInstallResult.Failed(PackageProfileInstallStage.INSTALLING)
+        }
 
         onProgress(PackageProfileInstallProgress(PackageProfileInstallStage.COMPLETE))
         PackageProfileInstallResult.Installed
