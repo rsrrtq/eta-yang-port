@@ -1,0 +1,5 @@
+-rw-r--r-- 1 root root u:object_r:app_data_file:s0:c512,c768  35 2026-12-18 18:43 /data/data/io.github.mangi.eta/files/terminal/debian/rootfs/.eta-common-tools-ready
+-rw-r--r-- 1 root root u:object_r:app_data_file:s0:c512,c768 103 2026-12-18 18:42 /data/data/io.github.mangi.eta/files/terminal/debian/rootfs/.eta-environment-ready
+-rw-r--r-- 1 root root u:object_r:app_data_file:s0:c512,c768  10 2026-12-30 08:42 /data/data/io.github.mangi.eta/files/terminal/debian/rootfs/.eta-node-tools-ready
+-rw-r--r-- 1 root root u:object_r:app_data_file:s0:c512,c768  10 2026-12-30 08:39 /data/data/io.github.mangi.eta/files/terminal/debian/rootfs/.eta-python-tools-ready
+-rw-r--r-- 1 root root u:object_r:app_data_file:s0:c512,c768  10 2026-12-31 01:15 /data/data/io.github.mangi.eta/files/terminal/debian/rootfs/.eta-ssh-tools-ready
