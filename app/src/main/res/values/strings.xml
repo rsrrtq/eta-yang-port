@@ -907,6 +907,13 @@
   <string name="skill_deleted_message">“%1$s” was removed from Eta.</string>
   <string name="skill_enabled_message">“%1$s” is enabled and will be available from the next conversation turn.</string>
   <string name="settings_open_assistant_failed">Couldn\'t open default assistant settings</string>
+  <string name="assistant_role_status_eta">Eta is the default digital assistant</string>
+  <string name="assistant_role_status_other">Current default digital assistant: %1$s</string>
+  <string name="assistant_role_status_none">No default digital assistant</string>
+  <string name="assistant_role_set_action">Set Eta as default</string>
+  <string name="assistant_role_open_system_settings">Open system settings</string>
+  <string name="assistant_role_set_success">Eta is now the default digital assistant</string>
+  <string name="assistant_role_set_failed">Couldn\'t set the default digital assistant. Check root access.</string>
   <string name="settings_model_not_selected">No model selected</string>
   <string name="settings_not_configured">Not configured</string>
   <string name="status_authorized">Authorized</string>

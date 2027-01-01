@@ -898,6 +898,13 @@
   <string name="skill_deleted_message">“%1$s”已从 Eta 删除。</string>
   <string name="skill_enabled_message">“%1$s”已启用，将从下一轮对话开始可用。</string>
   <string name="settings_open_assistant_failed">无法打开默认助理设置</string>
+  <string name="assistant_role_status_eta">已设为默认数字助理</string>
+  <string name="assistant_role_status_other">当前默认数字助理：%1$s</string>
+  <string name="assistant_role_status_none">未设置默认数字助理</string>
+  <string name="assistant_role_set_action">设为默认数字助理</string>
+  <string name="assistant_role_open_system_settings">打开系统设置</string>
+  <string name="assistant_role_set_success">已设为默认数字助理</string>
+  <string name="assistant_role_set_failed">设置默认数字助理失败，请检查 Root 权限</string>
   <string name="settings_model_not_selected">未选择模型</string>
   <string name="settings_not_configured">未配置</string>
   <string name="status_authorized">已授权</string>

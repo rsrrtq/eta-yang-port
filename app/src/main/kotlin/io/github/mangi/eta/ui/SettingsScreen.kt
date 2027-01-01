@@ -75,6 +75,7 @@ import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.accessibility.AccessibilityProtectionClient
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.agent.voice.DefaultAssistantRole
 import io.github.mangi.eta.config.PowerAssistantTarget
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.data.model.AppearanceUiStyle
@@ -207,6 +208,62 @@ private fun SettingsPageContent(
             Toast.makeText(context, context.getString(R.string.settings_open_assistant_failed), Toast.LENGTH_SHORT).show()
         }
     }
+    // 部分 ROM 的“辅助应用和语音输入”页缺少摘要控制器，永远显示“无”且开关不落盘；
+    // 这里直接读取系统状态，并在应用内提供设置入口。
+    var assistantStatus by remember { mutableStateOf(DefaultAssistantRole.status(context)) }
+    var showAssistantDialog by remember { mutableStateOf(false) }
+    var settingAssistant by remember { mutableStateOf(false) }
+    val assistantSummary = when {
+        assistantStatus.etaSelected -> stringResource(R.string.assistant_role_status_eta)
+        assistantStatus.currentPackage != null -> stringResource(
+            R.string.assistant_role_status_other,
+            assistantStatus.currentLabel ?: assistantStatus.currentPackage.orEmpty(),
+        )
+        else -> stringResource(R.string.assistant_role_status_none)
+    }
+    val onAssistantRowClick: () -> Unit = { showAssistantDialog = true }
+    val setEtaAsAssistant: () -> Unit = {
+        if (!settingAssistant) {
+            val roleIntent = DefaultAssistantRole.roleRequestIntent(context)
+            if (roleIntent != null) {
+                showAssistantDialog = false
+                val failed = runCatching { context.startActivity(roleIntent) }.isFailure
+                if (failed) {
+                    Toast.makeText(
+                        context.applicationContext,
+                        context.getString(R.string.settings_open_assistant_failed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            } else if (capabilities.root.isGranted) {
+                settingAssistant = true
+                coroutineScope.launch {
+                    val applied = withContext(Dispatchers.IO) {
+                        DefaultAssistantRole.setWithRoot(context.applicationContext)
+                    }
+                    settingAssistant = false
+                    assistantStatus = DefaultAssistantRole.status(context)
+                    if (applied) {
+                        showAssistantDialog = false
+                        Toast.makeText(
+                            context.applicationContext,
+                            context.getString(R.string.assistant_role_set_success),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    } else {
+                        Toast.makeText(
+                            context.applicationContext,
+                            context.getString(R.string.assistant_role_set_failed),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                }
+            } else {
+                showAssistantDialog = false
+                openAssistantSettings()
+            }
+        }
+    }
 
     // 关于组：版本信息与更新检查。结果对话框在列表外渲染，状态需要页面级 owner。
     val appPackageInfo = remember {
@@ -257,6 +314,7 @@ private fun SettingsPageContent(
                 accessibilityGranted = isAgentAccessibilityEnabled(context)
                 accessibilityProtectionEnabled =
                     AccessibilityProtectionClient.isEnabled(context)
+                assistantStatus = DefaultAssistantRole.status(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -511,13 +569,14 @@ private fun SettingsPageContent(
                 Group(title = stringResource(R.string.ui_system_assistant_takes_over_f46043)) {
                     CouiPreference(
                         title = stringResource(R.string.ui_eta_system_assistant_003e9b),
+                        summary = assistantSummary,
                         icon = {
                             CouiSettingsIcon(
                                 Icons.Rounded.SupportAgent,
                                 SettingsIconColors.Green,
                             )
                         },
-                        onClick = openAssistantSettings,
+                        onClick = onAssistantRowClick,
                     )
                     CouiIconDivider()
                     CouiPreference(
@@ -965,13 +1024,14 @@ private fun SettingsPageContent(
                     SettingsGroupCard {
                         ArrowPreference(
                             title = stringResource(R.string.ui_eta_system_assistant_003e9b),
+                            summary = assistantSummary,
                             startAction = {
                                 SettingsIcon(
                                     icon = Icons.Rounded.SupportAgent,
                                     tint = SettingsIconColors.Green,
                                 )
                             },
-                            onClick = openAssistantSettings,
+                            onClick = onAssistantRowClick,
                         )
                         ArrowPreference(
                             title = stringResource(R.string.assistant_overlay_settings_title),
@@ -1371,6 +1431,75 @@ private fun SettingsPageContent(
                         },
                     )
                 }
+            }
+        }
+    }
+
+    AssistantRoleDialog(
+        show = showAssistantDialog,
+        etaSelected = assistantStatus.etaSelected,
+        summary = assistantSummary,
+        setting = settingAssistant,
+        onDismissRequest = { if (!settingAssistant) showAssistantDialog = false },
+        onOpenSystemSettings = {
+            showAssistantDialog = false
+            openAssistantSettings()
+        },
+        onSetEta = setEtaAsAssistant,
+    )
+}
+
+@Composable
+private fun AssistantRoleDialog(
+    show: Boolean,
+    etaSelected: Boolean,
+    summary: String,
+    setting: Boolean,
+    onDismissRequest: () -> Unit,
+    onOpenSystemSettings: () -> Unit,
+    onSetEta: () -> Unit,
+) {
+    if (!show) return
+    val confirmText = if (etaSelected) {
+        stringResource(R.string.assistant_role_open_system_settings)
+    } else {
+        stringResource(R.string.assistant_role_set_action)
+    }
+    val cancelText = if (etaSelected) {
+        stringResource(R.string.action_close)
+    } else {
+        stringResource(R.string.action_cancel)
+    }
+    val onConfirm = if (etaSelected) onOpenSystemSettings else onSetEta
+    when (LocalUiStyle.current) {
+        AppearanceUiStyle.COUI -> {
+            CouiConfirmDialog(
+                visible = true,
+                title = stringResource(R.string.ui_eta_system_assistant_003e9b),
+                message = summary,
+                confirmText = confirmText,
+                cancelText = cancelText,
+                confirmEnabled = !setting,
+                cancelEnabled = !setting,
+                onConfirm = onConfirm,
+                onDismissRequest = onDismissRequest,
+            )
+        }
+        AppearanceUiStyle.MIUIX -> {
+            WindowDialog(
+                show = true,
+                title = stringResource(R.string.ui_eta_system_assistant_003e9b),
+                summary = summary,
+                onDismissRequest = onDismissRequest,
+            ) {
+                MiuixDialogActions(
+                    confirmText = confirmText,
+                    cancelText = cancelText,
+                    confirmEnabled = !setting,
+                    cancelEnabled = !setting,
+                    onCancel = onDismissRequest,
+                    onConfirm = onConfirm,
+                )
             }
         }
     }

@@ -1,5 +1,16 @@
 # Eta × 阳家 3.3 精选移植 — 可选工具显示修复 + 第 06 层「功能自检」
 
+## 更新（2027-01-01）：Flyme 设置页「辅助应用」显示「无」修复（应用内设置默认数字助理）
+**问题**：在魅族 Note 8（Flyme 7 / Android 8.1）的「设置 → 辅助应用和语音输入」页里，辅助应用始终显示「无」，点击可选中 Eta，但返回摘要页仍显示「无」；「使用屏幕上的文字内容 / 使用屏幕截图 / 闪烁屏幕」三个开关切换后不写回任何系统设置。
+
+**根因**：该页的 `com.android.settings.applications.assist.ManageAssist` 的 `buildPreferenceControllers` 返回空列表（APK 中没有 AOSP 8.1 的 `DefaultAssistPreferenceController` / `DefaultVoiceInputPreferenceController`），`manage_assist.xml` 的 `default_assist` 摘要只是静态字符串 `app_list_preference_none`（“无”）；`DefaultVoiceInputPicker` 的「语音输入」行也永远为空。设置页本身不可信；系统层其实已把 `assistant` / `voice_interaction_service` / `voice_recognition_service` 指向 Eta，`dumpsys voiceinteraction` 显示 `mComponent=Eta`、`mBound=true`，按助手键可唤起 Eta 浮窗。另外 `am force-stop io.github.mangi.eta` 会被 Flyme 把 `assistant`、`voice_interaction_service` 重置回 Google 并清空无障碍服务。
+
+**修复**：新增 `agent/voice/DefaultAssistantRole.kt`（读取 `voice_interaction_service` → `assistant` 判定当前辅助应用；Android 10+ 用 `RoleManager.createRequestRoleIntent(ROLE_ASSISTANT)`，Android 8.1 且已授权 Root 时 `BoundedRootCommandExecutor` 写三项 secure 设置并读回校验）。设置页「数字助理应用」行新增真实状态摘要（已设为默认数字助理 / 当前默认数字助理：X / 未设置默认数字助理），点击打开确认对话框：未设置时「设为默认数字助理」，已设置时「打开系统设置」；页面 `ON_RESUME` 时刷新。新增三语文案与 `DefaultAssistantRoleTest`（6 项）。
+
+**验证**：`compileDebugKotlin` / `:app:assembleDebug` 通过；`DefaultAssistantRoleTest` 6/6 通过。API 27 真机：Eta 设置 → 数字助理应用 显示「当前默认数字助理：Google」，点击 →「设为默认数字助理」→ secure 三项写为 Eta（读回一致），行摘要变为「已设为默认数字助理」，按助手键进入 `EtaAssistantOverlay`；`am force-stop` 后 Flyme 重置回 Google，再次在 Eta 内点「设为默认数字助理」可恢复。重新计算源码清单：1,164 个文件，SHA-256 `C69FDC579DB8A256720ED599FF9BE4BD2BF2E567F183D2131753374E8481730A`。证据见 `evidence/assistant-role-20270101/`。
+
+---
+
 ## 更新（2027-01-01）：可选工具安装后不显示修复
 
 **问题**：Linux 工具环境页的可选工具（Python / Node.js / SSH）安装成功后，界面始终不显示「已安装」。
